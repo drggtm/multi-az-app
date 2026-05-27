@@ -63,3 +63,23 @@ output "load_balancer_dns_name" {
   description = "Dns of load balancer"
   value       = module.compute.load_balancer_dns_name
 }
+
+output "sns_topic_arn" {
+  description = "ARN of the SNS topic that fans out CPU alarm notifications"
+  value       = module.compute.sns_topic_arn
+}
+
+output "log_group_name" {
+  description = "CloudWatch Logs group receiving the application log"
+  value       = module.compute.log_group_name
+}
+
+output "iam_role_name" {
+  description = "IAM role attached to EC2 instances (SSM + CloudWatch agent)"
+  value       = module.compute.iam_role_name
+}
+
+output "budget_name" {
+  description = "Name of the free-tier guard budget"
+  value       = aws_budgets_budget.free_tier_guard.name
+}

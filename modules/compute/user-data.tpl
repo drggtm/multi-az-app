@@ -2,8 +2,10 @@
 yum update -y
 yum install -y python3 awscli
 
-# Create directory for our app
-mkdir -p /opt/time-api
+# Create directories for app and its log file (writable by ec2-user)
+mkdir -p /opt/time-api /var/log/time-api
+touch /var/log/time-api/app.log
+chown -R ec2-user:ec2-user /var/log/time-api
 
 # Get instance metadata
 INSTANCE_ID=$(curl -s http://169.254.169.254/latest/meta-data/instance-id)
@@ -120,11 +122,13 @@ After=network.target
 Type=simple
 User=ec2-user
 WorkingDirectory=/opt/time-api
-ExecStart=/usr/bin/python3 /opt/time-api/server.py
+ExecStart=/usr/bin/python3 -u /opt/time-api/server.py
 Restart=always
 Environment=EC2_INSTANCE_ID=$INSTANCE_ID
 Environment=EC2_AZ=$AZ
 Environment=PORT=8080
+StandardOutput=append:/var/log/time-api/app.log
+StandardError=append:/var/log/time-api/app.log
 
 [Install]
 WantedBy=multi-user.target
@@ -133,3 +137,33 @@ EOF
 # Enable and start the service
 systemctl enable time-api
 systemctl start time-api
+
+# Install and configure the CloudWatch agent to ship the app log to CloudWatch Logs
+curl -sLo /tmp/amazon-cloudwatch-agent.rpm \
+  https://amazoncloudwatch-agent.s3.amazonaws.com/amazon_linux/amd64/latest/amazon-cloudwatch-agent.rpm
+rpm -U /tmp/amazon-cloudwatch-agent.rpm
+
+cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json << 'CWA_EOF'
+{
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/var/log/time-api/app.log",
+            "log_group_name": "${log_group_name}",
+            "log_stream_name": "{instance_id}",
+            "timezone": "UTC"
+          }
+        ]
+      }
+    }
+  }
+}
+CWA_EOF
+
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config \
+  -m ec2 \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json \
+  -s

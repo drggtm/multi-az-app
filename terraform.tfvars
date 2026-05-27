@@ -25,3 +25,9 @@ app_version        = "1.0.0"
 min_size           = 1
 max_size           = 3
 desired_capacity   = 2
+
+# REQUIRED: address that receives CPU alarm + budget alerts.
+# AWS sends a confirmation link to this address; you must click it for SNS delivery.
+alert_email          = "you@example.com"
+monthly_budget_limit = "1"
+log_retention_days   = 7

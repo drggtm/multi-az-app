@@ -37,4 +37,30 @@ module "compute" {
   min_size = var.min_size
   max_size = var.max_size
   desired_capacity = var.desired_capacity
+  alert_email = var.alert_email
+  log_retention_days = var.log_retention_days
+}
+
+resource "aws_budgets_budget" "free_tier_guard" {
+  name         = "${var.project_name}-${var.environment}-free-tier-guard"
+  budget_type  = "COST"
+  limit_amount = var.monthly_budget_limit
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 80
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = [var.alert_email]
+  }
+
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 100
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "FORECASTED"
+    subscriber_email_addresses = [var.alert_email]
+  }
 }

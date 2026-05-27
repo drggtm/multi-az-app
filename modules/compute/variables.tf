@@ -64,3 +64,14 @@ variable "alb_security_group_id" {
   description = "ID of alb security group"
   type = string
 }
+
+variable "alert_email" {
+  description = "Email address subscribed to the SNS topic for CPU alarm notifications"
+  type        = string
+}
+
+variable "log_retention_days" {
+  description = "Retention for the application CloudWatch log group"
+  type        = number
+  default     = 7
+}

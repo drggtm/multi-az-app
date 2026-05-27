@@ -16,6 +16,55 @@ data "aws_caller_identity" "current" {}
 
 data "aws_region" "current" {}
 
+resource "aws_iam_role" "ec2" {
+  name_prefix = "${var.project_name}-${var.environment}-ec2-"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "ec2.amazonaws.com" }
+    }]
+  })
+
+  tags = var.common_tags
+}
+
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
+resource "aws_iam_instance_profile" "ec2" {
+  name_prefix = "${var.project_name}-${var.environment}-ec2-"
+  role        = aws_iam_role.ec2.name
+}
+
+resource "aws_cloudwatch_log_group" "app" {
+  name              = "/${var.project_name}/${var.environment}/app"
+  retention_in_days = var.log_retention_days
+
+  tags = var.common_tags
+}
+
+resource "aws_sns_topic" "alerts" {
+  name = "${var.project_name}-${var.environment}-alerts"
+
+  tags = var.common_tags
+}
+
+resource "aws_sns_topic_subscription" "alerts_email" {
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
 resource "aws_launch_template" "main" {
   name_prefix   = "${var.project_name}-${var.environment}"
   description   = "launch template for ${var.project_name} application"
@@ -26,8 +75,13 @@ resource "aws_launch_template" "main" {
 
   vpc_security_group_ids = [var.ec2_security_group_id]
 
+  iam_instance_profile {
+    name = aws_iam_instance_profile.ec2.name
+  }
+
   user_data = base64encode(templatefile("${path.module}/user-data.tpl", {
-    app_version = var.app_version
+    app_version    = var.app_version
+    log_group_name = aws_cloudwatch_log_group.app.name
   }))
 
   metadata_options {
@@ -200,8 +254,9 @@ resource "aws_cloudwatch_metric_alarm" "high-cpu" {
   }
 
   alarm_description = "This metric monitors ec2 cpu utilization"
-  alarm_actions     = [aws_autoscaling_policy.upscale.arn]
-  
+  alarm_actions     = [aws_autoscaling_policy.upscale.arn, aws_sns_topic.alerts.arn]
+  ok_actions        = [aws_sns_topic.alerts.arn]
+
   tags = var.common_tags
 }
 
@@ -220,7 +275,8 @@ resource "aws_cloudwatch_metric_alarm" "low-cpu" {
   }
 
   alarm_description = "This metric monitors ec2 cpu utilization"
-  alarm_actions     = [aws_autoscaling_policy.downscale.arn]
-  
+  alarm_actions     = [aws_autoscaling_policy.downscale.arn, aws_sns_topic.alerts.arn]
+  ok_actions        = [aws_sns_topic.alerts.arn]
+
   tags = var.common_tags
 }

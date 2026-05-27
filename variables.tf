@@ -88,3 +88,20 @@ variable "ssh_cidr_blocks" {
   type        = list(string)
   default     = []
 }
+
+variable "alert_email" {
+  description = "Email address to receive CPU alarm and budget notifications. Subscription must be confirmed via email."
+  type        = string
+}
+
+variable "monthly_budget_limit" {
+  description = "Monthly cost budget in USD. Triggers an alert email when 80% actual or 100% forecasted is reached."
+  type        = string
+  default     = "1"
+}
+
+variable "log_retention_days" {
+  description = "Retention for the application CloudWatch log group. Keep low to stay within the 5GB free tier."
+  type        = number
+  default     = 7
+}

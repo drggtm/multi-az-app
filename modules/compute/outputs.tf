@@ -27,3 +27,18 @@ output "load_balancer_dns_name" {
   description = "Dns of load balancer"
   value       = aws_lb.main.dns_name
 }
+
+output "sns_topic_arn" {
+  description = "ARN of the SNS topic that fans out CPU alarm notifications"
+  value       = aws_sns_topic.alerts.arn
+}
+
+output "log_group_name" {
+  description = "CloudWatch Logs group receiving the application log"
+  value       = aws_cloudwatch_log_group.app.name
+}
+
+output "iam_role_name" {
+  description = "IAM role attached to EC2 instances (grants SSM Session Manager and CloudWatch agent permissions)"
+  value       = aws_iam_role.ec2.name
+}
