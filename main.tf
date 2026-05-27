@@ -2,10 +2,6 @@ provider "aws" {
   region = var.aws_region
 }
 
-data "aws_availability_zone" "available" {
-  state = "available"
-}
-
 module "networking" {
   source = "./modules/networking"
   vpc_cidr = var.vpc_cidr

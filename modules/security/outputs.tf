@@ -1,4 +1,4 @@
-output "alb_security_group.id" {
+output "alb_security_group_id" {
   description = "ID of alb security group"
   value       = aws_security_group.alb.id
 }

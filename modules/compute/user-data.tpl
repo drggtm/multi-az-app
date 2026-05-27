@@ -133,5 +133,3 @@ EOF
 # Enable and start the service
 systemctl enable time-api
 systemctl start time-api
-
-EOF
