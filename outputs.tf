@@ -11,7 +11,7 @@ output "vpc_cidr_block" {
 
 output "public_subnet_ids" {
   description = "IDs of public subnets"
-  value       = module.networking.pulic_subnets_ids
+  value       = module.networking.public_subnets_ids
 }
 
 output "availability_zone" {

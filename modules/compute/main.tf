@@ -4,7 +4,7 @@ data "aws_ami" "amazon_linux" {
 
   filter {
     name   = "name"
-    values = ["al2023-ami-*-X86_64"]
+    values = ["al2023-ami-*-x86_64"]
   }
   filter {
     name   = "virtualization-type"
@@ -52,7 +52,7 @@ resource "aws_launch_template" "main" {
     enabled = true
   }
   network_interfaces {
-    associate_public_ip_address = false
+    associate_public_ip_address = true
   }
   tag_specifications {
     resource_type = "instance"

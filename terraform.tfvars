@@ -16,8 +16,8 @@ tags = {
   Name = "time-api"
 }
 
-enable_ssh_access = true
-ssh_cidr_blocks   = ["0.0.0.0/0"]
+enable_ssh_access = false
+ssh_cidr_blocks   = []
 
 instance_type      = "t2.micro"
 key_pair_name      = "ec2-key-pair"
